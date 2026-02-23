@@ -6,6 +6,8 @@ target_sources(
   
   lambdas/preq.h  lambdas/rowhit.h  lambdas/rowopen.h 
 
+  impl/LPDDR5.cpp
+  impl/LPDDR5-PIM.cpp
   impl/HBM3.cpp
   impl/HBM3-PIM.cpp
 )

@@ -253,22 +253,6 @@ class LPDDR5 : public IDRAM, public Implementation {
       int tCK_ps = 1E6 / (m_timing_vals("rate") / 2);
       m_timing_vals("tCK_ps") = tCK_ps;
 
-      // Load the organization specific timings
-      int dq_id = [](int dq) -> int {
-        switch (dq) {
-          case 16: return 0;
-          default: return -1;
-        }
-      }(m_organization.dq);
-
-      int rate_id = [](int rate) -> int {
-        switch (rate) {
-          case 6400:  return 0;
-          default:    return -1;
-        }
-      }(m_timing_vals("rate"));
-
-
       // Refresh timings
       // tRFC table (unit is nanosecond!)
       constexpr int tRFCab_TABLE[4] = {
@@ -398,7 +382,7 @@ class LPDDR5 : public IDRAM, public Implementation {
       m_actions.resize(m_levels.size(), std::vector<ActionFunc_t<Node>>(m_commands.size()));
 
       // Rank Actions
-      m_actions[m_levels["rank"]][m_commands["PREA"]] = Lambdas::Action::Rank::PREab<LPDDR5>;
+      m_actions[m_levels["rank"]][m_commands["PREA"]] = Lambdas::Action::Rank::PREA<LPDDR5>;
       m_actions[m_levels["rank"]][m_commands["CASRD"]] = [] (Node* node, int cmd, int target_id, Clk_t clk) {
         node->m_final_synced_cycle = clk + m_timings["nCL"] + m_timings["nBL16"] + 1; 
       };
@@ -430,7 +414,6 @@ class LPDDR5 : public IDRAM, public Implementation {
       m_preqs[m_levels["rank"]][m_commands["RFMab"]] = Lambdas::Preq::Rank::RequireAllBanksClosed<LPDDR5>;
 
       m_preqs[m_levels["rank"]][m_commands["REFpb"]] = [this] (Node* node, int cmd, int target_id, Clk_t clk) {
-        int target_bank_id = target_id;
         int another_target_bank_id = target_id + 8;
 
         for (auto bg : node->m_child_nodes) {
@@ -438,7 +421,7 @@ class LPDDR5 : public IDRAM, public Implementation {
             int num_banks_per_bg = m_organization.count[m_levels["bank"]];
             int flat_bankid = bank->m_node_id + bg->m_node_id * num_banks_per_bg;
             if (flat_bankid == target_id || flat_bankid == another_target_bank_id) {
-              switch (node->m_state) {
+              switch (bank->m_state) {
                 case m_states["Pre-Opened"]: return m_commands["PRE"];
                 case m_states["Opened"]: return m_commands["PRE"];
               }
