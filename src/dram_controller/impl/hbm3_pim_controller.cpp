@@ -132,6 +132,16 @@ class HBM3PIMController final : public IDRAMController, public Implementation {
             pending.push_back(*req_it);
           } else if (req_it->type_id == Request::Type::Write) {
             // TODO: Add code to update statistics
+            if (req_it->callback) {
+              req_it->depart = m_clk;
+              req_it->callback(*req_it);
+            }
+          } else {
+            // Allow external frontends to track completion of PIM requests.
+            if (req_it->callback) {
+              req_it->depart = m_clk;
+              req_it->callback(*req_it);
+            }
           }
           buffer->remove(req_it);
         } else {
@@ -160,6 +170,15 @@ class HBM3PIMController final : public IDRAMController, public Implementation {
             sec_req_it->depart = m_clk + m_dram->m_read_latency;
             pending.push_back(*sec_req_it);
           } else if (sec_req_it->type_id == Request::Type::Write) {
+            if (sec_req_it->callback) {
+              sec_req_it->depart = m_clk;
+              sec_req_it->callback(*sec_req_it);
+            }
+          } else {
+            if (sec_req_it->callback) {
+              sec_req_it->depart = m_clk;
+              sec_req_it->callback(*sec_req_it);
+            }
           }
           buffer->remove(sec_req_it);
         } else {

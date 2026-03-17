@@ -3,3 +3,7 @@ build/
 ext/
 ramulator2
 *.so
+trace_gen/__pycache__
+pi0_bank.yaml
+pi0_bg.yaml
+pi0_buffer.yaml
